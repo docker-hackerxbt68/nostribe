@@ -1,34 +1,38 @@
 'use client';
 
-import { Event, Filter } from 'nostr-tools';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
-import { PostCard } from '@/components';
+import { PostCard, Spinner } from '@/components';
 
-import { subscribe, verifyContent } from '@/utils';
+import useStore from '@/store';
 
 export default function Feed() {
-  const [eventList, setEventList] = useState<Event[]>([]);
+  const { clear, data, error, fetchFeed, isLoading } = useStore(
+    (state) => state.feed
+  );
 
   useEffect(() => {
-    const handleEvent = (e: Event) =>
-      verifyContent(e) && setEventList((oldEvent) => [...oldEvent, e]);
+    fetchFeed();
 
-    const filters: Filter[] = [{ kinds: [1], limit: 5 }];
-
-    const subscription = subscribe(handleEvent, filters);
-
-    return () => subscription.unsub();
+    return () => clear();
   }, []);
 
-  if (eventList.length === 0) {
-    return <>Loading...</>;
+  if (isLoading) {
+    return <Spinner />;
+  }
+
+  if (error) {
+    return <>{error}</>;
+  }
+
+  if (!data) {
+    return null;
   }
 
   return (
     <>
-      {eventList.map((event, index) => (
-        <PostCard key={index} postEvent={event} />
+      {data.posts.map((event, index) => (
+        <PostCard key={index} event={event} metadata={event.metadata} />
       ))}
     </>
   );
